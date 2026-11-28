@@ -71,9 +71,10 @@ export default function SideMenu() {
   };
 
   const renderMarketing = () => {
-    const isMarketingActive =
-      location.pathname.includes("/marketing") ||
-      location.pathname.includes("/report/marketing");
+    const isMarketingReportPage =
+      location.pathname.includes("/marketing") || location.pathname.includes("/report/marketing");
+    const isAnalyticsPage = location.pathname === "/consult";
+    const isMarketingActive = isMarketingReportPage || isAnalyticsPage;
     const currentTab = new URLSearchParams(location.search).get("tab") || "churn";
 
     return (
@@ -100,7 +101,7 @@ export default function SideMenu() {
             <Link
               to="/report/marketing?tab=churn"
               className={
-                isMarketingActive && currentTab === "churn"
+                isMarketingReportPage && currentTab === "churn"
                   ? "nav-link active"
                   : "nav-link"
               }
@@ -113,7 +114,7 @@ export default function SideMenu() {
             <Link
               to="/report/marketing?tab=birthday"
               className={
-                isMarketingActive && currentTab === "birthday"
+                isMarketingReportPage && currentTab === "birthday"
                   ? "nav-link active"
                   : "nav-link"
               }
@@ -126,7 +127,7 @@ export default function SideMenu() {
             <Link
               to="/report/marketing?tab=vip"
               className={
-                isMarketingActive && currentTab === "vip"
+                isMarketingReportPage && currentTab === "vip"
                   ? "nav-link active"
                   : "nav-link"
               }
@@ -135,6 +136,14 @@ export default function SideMenu() {
               <p>จัดเกรดลูกค้า VIP</p>
             </Link>
           </li>
+          {isAdminOrPower && (
+            <li className="nav-item">
+              <Link to="/consult" className={isAnalyticsPage ? "nav-link active" : "nav-link"}>
+                <i className="fas fa-comments nav-icon" />
+                <p>AI วิเคราะห์การตลาด</p>
+              </Link>
+            </li>
+          )}
         </ul>
       </li>
     );

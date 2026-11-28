@@ -29,7 +29,7 @@ import Report_appointment from './components/report/appointment';
 import Report_stock from './components/report/Stock';
 import MarketingReport from './components/report/marketingReport';
 
-// //public chat
+// Internal clinic analytics chat
 import CustomerChat from './components/chat';
 
 // //appointment
@@ -50,10 +50,7 @@ class App extends Component {
   render() {
     const showElement = (element) => {
       const isLogined = localStorage.getItem(key.LOGIN_PASSED);
-      const isChatPage =
-        window.location.pathname.startsWith('/chat') ||
-        window.location.pathname.startsWith('/consult');
-      if (isLogined == YES && !isChatPage) {
+      if (isLogined == YES) {
         return element;
       }
     };
@@ -63,29 +60,25 @@ class App extends Component {
       // check permission
       if (localStorage.getItem(key.LOGIN_PASSED) != YES) {
         window.location.replace('/Login');
+        return null;
       }
 
       //check time to login
-      const loginTime = moment(localStorage.getItem(key.TIME_LOGIN)).format(
-        "DD-MMM-yyyy HH:mm:ss"
-      );
-      if (moment().diff(moment(loginTime), "h") > 4) {
-
-
+      const loginTime = localStorage.getItem(key.TIME_LOGIN);
+      if (!loginTime || moment().diff(moment(loginTime), "h") >= 4) {
+        localStorage.removeItem(key.LOGIN_PASSED);
+        localStorage.removeItem(key.USER_NAME);
+        localStorage.removeItem(key.TIME_LOGIN);
+        localStorage.removeItem(key.USER_LV);
+        localStorage.removeItem(key.TOKEN);
         Swal.fire({
           icon: "warning",
           title: "Oops...",
           text: "เวลาการเข้าใช้งานหมดอายุ โปรดลงชื่อเข้าใช้ใหม่",
         }).then(() => {
-          localStorage.removeItem(key.LOGIN_PASSED);
-          localStorage.removeItem(key.USER_NAME);
-          localStorage.removeItem(key.TIME_LOGIN);
-          localStorage.removeItem(key.USER_LV);
-          localStorage.removeItem(key.TOKEN);
-          // navigate("/Login");
-          window.location.replace('/Login')
-          return <Navigate to="/Login" />;
+          window.location.replace("/Login");
         });
+        return null;
       }
 
       //check user level
@@ -100,6 +93,7 @@ class App extends Component {
           }).then(() => {
             return <Navigate to="/Home" />;
           });
+          return null;
         }
 
       }
@@ -113,9 +107,9 @@ class App extends Component {
         {showElement(<Header />)}
         {showElement(<SideMenu />)}
         <Routes>
-          {/* Public Customer AI Chat (No login required) */}
-          <Route path="/chat" element={<CustomerChat />} />
-          <Route path="/consult" element={<CustomerChat />} />
+          {/* Internal analytics assistant: aggregate clinic data, admin/power only */}
+          <Route path="/chat" element={<RequireAuth userLevel={["admin", "power"]}><Navigate to="/consult" replace /></RequireAuth>} />
+          <Route path="/consult" element={<RequireAuth userLevel={["admin", "power"]}><CustomerChat /></RequireAuth>} />
 
           {/* appointment */}
           <Route path="/appointment/:patient_id" element={<RequireAuth><Appointment/></RequireAuth>} />
