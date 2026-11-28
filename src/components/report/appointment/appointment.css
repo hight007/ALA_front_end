@@ -145,3 +145,52 @@
   border: 2px solid #C5953A !important;
   border-radius: 12px !important;
 }
+
+.react-calendar {
+  border-color: #e7e9ec;
+  border-radius: 16px;
+  box-shadow: 0 8px 24px rgba(30, 36, 48, 0.07);
+  padding: 8px;
+}
+
+.react-calendar__navigation {
+  margin: 0.35em 0.2em 0.6em;
+  color: #29323d;
+}
+
+.react-calendar__navigation button:enabled:hover,
+.react-calendar__navigation button:enabled:focus {
+  border-radius: 9px;
+  background: #f4efe3;
+  color: #8b6c32;
+}
+
+.react-calendar__month-view__weekdays {
+  border-radius: 9px;
+  background: #f8f7f3;
+  color: #727a84;
+  font-size: 0.78em;
+}
+
+.react-calendar__tile {
+  min-height: 42px;
+  border-radius: 10px;
+  color: #343b44;
+}
+
+.react-calendar__tile:enabled:hover,
+.react-calendar__tile:enabled:focus {
+  background: #f4efe3;
+  color: #755a27;
+}
+
+.react-calendar__tile--now {
+  border: 1px solid #55aab5;
+  background: #f0faf9 !important;
+  color: #266d76 !important;
+}
+
+.react-calendar__tile--active {
+  background: #26313d !important;
+  color: #f3d895 !important;
+}

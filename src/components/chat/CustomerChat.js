@@ -1,5 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import moment from "moment";
+import DatePicker from "react-datepicker";
+import "react-datepicker/dist/react-datepicker.css";
 import ReactApexChart from "react-apexcharts";
 import { httpClient } from "../../utils/HttpClient";
 import { server } from "../../constants";
@@ -193,9 +195,9 @@ export default function CustomerChat() {
             <div className="analytics-sidebar-heading">ขอบเขตการวิเคราะห์</div>
             <p>ข้อมูลยอดขายถูกสรุปเป็นภาพรวม ไม่ส่งชื่อ เบอร์โทร หรือประวัติรายบุคคลให้ Agent</p>
             <label htmlFor="analytics-start-date">ตั้งแต่วันที่</label>
-            <input id="analytics-start-date" type="date" value={startDate} max={endDate} onChange={(event) => setStartDate(event.target.value)} />
+            <DatePicker id="analytics-start-date" className="form-control form-control-sm" selected={moment(startDate).toDate()} maxDate={moment(endDate).toDate()} dateFormat="dd/MM/yyyy" onChange={(date) => date && setStartDate(moment(date).format("YYYY-MM-DD"))} />
             <label htmlFor="analytics-end-date">ถึงวันที่</label>
-            <input id="analytics-end-date" type="date" value={endDate} min={startDate} max={today} onChange={(event) => setEndDate(event.target.value)} />
+            <DatePicker id="analytics-end-date" className="form-control form-control-sm" selected={moment(endDate).toDate()} minDate={moment(startDate).toDate()} maxDate={moment(today).toDate()} dateFormat="dd/MM/yyyy" onChange={(date) => date && setEndDate(moment(date).format("YYYY-MM-DD"))} />
             {messages.length > 1 && (
               <>
                 <div className="analytics-sidebar-heading analytics-quick-heading">ถามต่อได้เลย</div>

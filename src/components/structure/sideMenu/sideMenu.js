@@ -136,6 +136,32 @@ export default function SideMenu() {
               <p>จัดเกรดลูกค้า VIP</p>
             </Link>
           </li>
+          <li className="nav-item">
+            <Link
+              to="/report/marketing?tab=promotion"
+              className={
+                isMarketingReportPage && currentTab === "promotion"
+                  ? "nav-link active"
+                  : "nav-link"
+              }
+            >
+              <i className="fas fa-tags nav-icon" />
+              <p>ประสิทธิภาพโปรโมชั่น</p>
+            </Link>
+          </li>
+          <li className="nav-item">
+            <Link
+              to="/report/marketing?tab=insights"
+              className={
+                isMarketingReportPage && currentTab === "insights"
+                  ? "nav-link active"
+                  : "nav-link"
+              }
+            >
+              <i className="fas fa-chart-pie nav-icon" />
+              <p>วิเคราะห์พฤติกรรมลูกค้า</p>
+            </Link>
+          </li>
           {isAdminOrPower && (
             <li className="nav-item">
               <Link to="/consult" className={isAnalyticsPage ? "nav-link active" : "nav-link"}>

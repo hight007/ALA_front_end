@@ -1,6 +1,9 @@
 import React, { useEffect, useState } from 'react';
 import { useSearchParams, Link } from 'react-router-dom';
 import CurrencyFormat from 'react-currency-format';
+import ReactApexChart from 'react-apexcharts';
+import DatePicker from 'react-datepicker';
+import 'react-datepicker/dist/react-datepicker.css';
 import moment from 'moment';
 import Swal from 'sweetalert2';
 import * as FileSaver from 'file-saver';
@@ -8,6 +11,8 @@ import * as XLSX from 'xlsx';
 
 import { httpClient } from '../../../utils/HttpClient';
 import { OK, server, themeColor1, themeColor2 } from '../../../constants';
+import './promotionPerformance.css';
+import CustomerMarketingInsights from './CustomerMarketingInsights';
 
 export default function MarketingReport() {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -37,6 +42,15 @@ export default function MarketingReport() {
   const [selectedTier, setSelectedTier] = useState('ALL');
   const [searchVip, setSearchVip] = useState('');
 
+  // Tab 4: Promotion performance
+  const today = moment().format('YYYY-MM-DD');
+  const [performanceStartDate, setPerformanceStartDate] = useState(moment().startOf('year').format('YYYY-MM-DD'));
+  const [performanceEndDate, setPerformanceEndDate] = useState(today);
+  const [performanceRows, setPerformanceRows] = useState([]);
+  const [performanceSummary, setPerformanceSummary] = useState({ net_sales: 0, discount_total: 0, visits: 0, customers: 0 });
+  const [searchPerformance, setSearchPerformance] = useState('');
+  const [promotionDetailModal, setPromotionDetailModal] = useState(null);
+
   // Loading state
   const [isLoad, setIsLoad] = useState(false);
 
@@ -54,6 +68,8 @@ export default function MarketingReport() {
       fetchBirthdayCustomers(selectedMonth);
     } else if (activeTab === 'vip') {
       fetchVipTiers();
+    } else if (activeTab === 'promotion') {
+      fetchPromotionPerformance(performanceStartDate, performanceEndDate);
     }
   }, [activeTab]);
 
@@ -108,6 +124,23 @@ export default function MarketingReport() {
     } catch (err) {
       console.error(err);
       Swal.fire('ข้อผิดพลาด', 'ไม่สามารถโหลดข้อมูลเกรดลูกค้า VIP ได้', 'error');
+    } finally {
+      setIsLoad(false);
+    }
+  };
+
+  const fetchPromotionPerformance = async (startDate, endDate) => {
+    setIsLoad(true);
+    try {
+      const query = new URLSearchParams({ startDate, endDate }).toString();
+      const res = await httpClient.get(`${server.REPORT_MARKETING_PROMOTION_PERFORMANCE_URL}?${query}`);
+      if (res.data.api_result === OK) {
+        setPerformanceRows(res.data.result || []);
+        setPerformanceSummary(res.data.summary || { net_sales: 0, discount_total: 0, visits: 0, customers: 0 });
+      }
+    } catch (err) {
+      console.error(err);
+      Swal.fire('ข้อผิดพลาด', 'ไม่สามารถโหลดรายงานประสิทธิภาพโปรโมชั่นได้', 'error');
     } finally {
       setIsLoad(false);
     }
@@ -857,6 +890,170 @@ export default function MarketingReport() {
     );
   };
 
+  const renderPromotionPerformanceTab = () => {
+    const query = searchPerformance.trim().toLowerCase();
+    const filtered = performanceRows.filter((row) =>
+      !query || `${row.promotion_name || ''} ${row.promotion_category || ''}`.toLowerCase().includes(query)
+    );
+    const bySales = filtered.slice(0, 10);
+    const byCustomers = [...filtered].sort((a, b) => Number(b.customers) - Number(a.customers)).slice(0, 10);
+    const byVisits = [...filtered].sort((a, b) => Number(b.visits) - Number(a.visits)).slice(0, 10);
+    const byDiscount = [...filtered].sort((a, b) => Number(b.discount_total) - Number(a.discount_total)).slice(0, 10);
+    const categoryRows = Object.values(filtered.reduce((groups, row) => {
+      const category = row.promotion_category || 'ไม่ระบุหมวด';
+      if (!groups[category]) groups[category] = { promotion_category: category, net_sales: 0, visits: 0, customers: 0, discount_total: 0, rows: [] };
+      groups[category].net_sales += Number(row.net_sales) || 0;
+      groups[category].visits += Number(row.visits) || 0;
+      groups[category].customers += Number(row.customers) || 0;
+      groups[category].discount_total += Number(row.discount_total) || 0;
+      groups[category].rows.push(row);
+      return groups;
+    }, {})).sort((a, b) => b.net_sales - a.net_sales);
+
+    const openPromotionDetails = (row) => setPromotionDetailModal({ title: row.promotion_name, rows: [row] });
+    const openCategoryDetails = (category) => {
+      const group = categoryRows.find((item) => item.promotion_category === category);
+      if (group) setPromotionDetailModal({ title: `หมวด ${category}`, rows: group.rows });
+    };
+
+    const barOptions = (rows, metric, color, unit) => ({
+      chart: {
+        type: 'bar', toolbar: { show: false }, fontFamily: 'Prompt, sans-serif',
+        events: { dataPointSelection: (_event, _chart, config) => { const row = rows[config.dataPointIndex]; if (row) openPromotionDetails(row); } },
+      },
+      colors: [color],
+      plotOptions: { bar: { horizontal: true, borderRadius: 5, barHeight: '62%' } },
+      dataLabels: { enabled: false },
+      xaxis: { categories: rows.map((row) => row.promotion_name), labels: { formatter: (value) => Number(value).toLocaleString('th-TH') } },
+      yaxis: { labels: { style: { colors: '#667085', fontSize: '11px' } } },
+      tooltip: { y: { formatter: (value) => `${Number(value).toLocaleString('th-TH')} ${unit}` } },
+      grid: { borderColor: '#edf0f2', strokeDashArray: 4 },
+      noData: { text: 'ไม่มีข้อมูลในช่วงวันที่นี้' },
+    });
+
+    const categoryOptions = {
+      chart: { type: 'donut', fontFamily: 'Prompt, sans-serif', events: { dataPointSelection: (_event, _chart, config) => { const row = categoryRows[config.dataPointIndex]; if (row) openCategoryDetails(row.promotion_category); } } },
+      labels: categoryRows.map((row) => row.promotion_category),
+      colors: ['#C5953A', '#55C5D9', '#7889B0', '#D98462', '#88A879', '#8C77A8', '#D5B967'],
+      legend: { position: 'bottom', fontFamily: 'Prompt, sans-serif' },
+      dataLabels: { enabled: true, formatter: (value) => `${Number(value).toFixed(0)}%` },
+      tooltip: { y: { formatter: (value) => `${Number(value).toLocaleString('th-TH')} บาท` } },
+      plotOptions: { bar: {} },
+      stroke: { width: 3, colors: ['#fff'] },
+    };
+
+    const topSales = filtered[0];
+    const topCustomer = byCustomers[0];
+    const topDiscount = byDiscount[0];
+    const modalRows = promotionDetailModal?.rows || [];
+
+    const updateRange = (startDate, endDate) => {
+      setPerformanceStartDate(startDate);
+      setPerformanceEndDate(endDate);
+      if (startDate && endDate && startDate <= endDate) fetchPromotionPerformance(startDate, endDate);
+    };
+
+    return (
+      <div>
+        <div className="card shadow-sm border-0 mb-4" style={{ borderRadius: '14px' }}>
+          <div className="card-body py-3 d-flex flex-wrap align-items-end justify-content-between">
+            <div className="d-flex flex-wrap align-items-end">
+              <div className="mr-3 mb-2">
+                <label className="small text-muted mb-1 d-block" htmlFor="promotion-performance-start">ตั้งแต่วันที่</label>
+                <DatePicker id="promotion-performance-start" className="form-control form-control-sm" selected={moment(performanceStartDate).toDate()} maxDate={moment(performanceEndDate).toDate()} dateFormat="dd/MM/yyyy" onChange={(date) => date && updateRange(moment(date).format('YYYY-MM-DD'), performanceEndDate)} />
+              </div>
+              <div className="mr-3 mb-2">
+                <label className="small text-muted mb-1 d-block" htmlFor="promotion-performance-end">ถึงวันที่</label>
+                <DatePicker id="promotion-performance-end" className="form-control form-control-sm" selected={moment(performanceEndDate).toDate()} minDate={moment(performanceStartDate).toDate()} maxDate={moment(today).toDate()} dateFormat="dd/MM/yyyy" onChange={(date) => date && updateRange(performanceStartDate, moment(date).format('YYYY-MM-DD'))} />
+              </div>
+              <div className="input-group input-group-sm mb-2" style={{ width: '240px' }}>
+                <input type="search" className="form-control" placeholder="ค้นหาบริการ / โปรโมชั่น" value={searchPerformance} onChange={(event) => setSearchPerformance(event.target.value)} />
+              </div>
+            </div>
+            <button className="btn btn-sm btn-outline-success font-weight-bold mb-2" onClick={() => exportToExcel(filtered, 'Promotion_Performance')}>
+              <i className="fas fa-file-excel mr-1" /> Excel
+            </button>
+          </div>
+        </div>
+
+        <div className="alert alert-light border small text-muted mb-3" role="note">
+          ยอดขายคำนวณจากราคาหลังหักส่วนลดในประวัติใช้บริการ ไม่ใช่ยอดเงินรับชำระจากใบเสร็จ · คลิกกราฟเพื่อเปิดรายละเอียด
+        </div>
+
+        <div className="row mb-3">
+          {[
+            { label: 'ยอดขายหลังส่วนลด', value: performanceSummary.net_sales, icon: 'fa-coins', color: '#E9C070', suffix: 'บาท' },
+            { label: 'ลูกค้าไม่ซ้ำ', value: performanceSummary.customers, icon: 'fa-users', color: '#55C5D9', suffix: 'คน' },
+            { label: 'ครั้งที่ใช้บริการ', value: performanceSummary.visits, icon: 'fa-receipt', color: '#7B8DBA', suffix: 'ครั้ง' },
+            { label: 'ส่วนลดรวม', value: performanceSummary.discount_total, icon: 'fa-tags', color: '#E99B70', suffix: 'บาท' },
+          ].map((metric) => (
+            <div className="col-xl-3 col-sm-6 mb-2" key={metric.label}>
+              <div className="p-3 bg-white shadow-sm d-flex align-items-center h-100" style={{ borderRadius: '12px', borderLeft: `4px solid ${metric.color}` }}>
+                <div className="mr-3 p-3 rounded-circle" style={{ backgroundColor: '#1E2430', color: metric.color }}><i className={`fas ${metric.icon} fa-lg`} /></div>
+                <div><small className="text-muted d-block font-weight-bold">{metric.label}</small><strong style={{ color: '#1E2430', fontSize: '18px' }}><CurrencyFormat value={metric.value || 0} displayType="text" thousandSeparator decimalScale={0} /> <small>{metric.suffix}</small></strong></div>
+              </div>
+            </div>
+          ))}
+        </div>
+
+        {filtered.length > 0 && (
+          <div className="promotion-insight-strip mb-3">
+            <div><span>ยอดขายสูงสุด</span><strong>{topSales?.promotion_name || '—'}</strong><small><CurrencyFormat value={topSales?.net_sales || 0} displayType="text" thousandSeparator decimalScale={0} /> บาท</small></div>
+            <div><span>เข้าถึงลูกค้ามากสุด</span><strong>{topCustomer?.promotion_name || '—'}</strong><small>{Number(topCustomer?.customers || 0).toLocaleString('th-TH')} คน</small></div>
+            <div><span>ให้ส่วนลดรวมสูงสุด</span><strong>{topDiscount?.promotion_name || '—'}</strong><small><CurrencyFormat value={topDiscount?.discount_total || 0} displayType="text" thousandSeparator decimalScale={0} /> บาท</small></div>
+          </div>
+        )}
+
+        <div className="row">
+          {[
+            { title: '10 อันดับยอดขายบริการ/โปรโมชั่น', rows: bySales, field: 'net_sales', series: 'ยอดขายหลังส่วนลด', color: '#C5953A', unit: 'บาท' },
+            { title: 'จำนวนลูกค้าไม่ซ้ำตามบริการ', rows: byCustomers, field: 'customers', series: 'ลูกค้า', color: '#55C5D9', unit: 'คน' },
+            { title: 'จำนวนครั้งที่ใช้บริการ', rows: byVisits, field: 'visits', series: 'ครั้ง', color: '#7889B0', unit: 'ครั้ง' },
+            { title: 'ส่วนลดรวมตามบริการ/โปรโมชั่น', rows: byDiscount, field: 'discount_total', series: 'ส่วนลด', color: '#D98462', unit: 'บาท' },
+          ].map((chart) => (
+            <div className="col-xl-6 mb-3" key={chart.title}>
+              <div className="card promotion-chart-card shadow-sm border-0 h-100">
+                <div className="card-header bg-white border-0 pt-3 px-3"><strong>{chart.title}</strong><small>คลิกแท่งกราฟเพื่อดูรายละเอียด</small></div>
+                <div className="card-body pt-0">
+                  {chart.rows.length ? <div className="promotion-chart-clickable"><ReactApexChart options={barOptions(chart.rows, chart.field, chart.color, chart.unit)} series={[{ name: chart.series, data: chart.rows.map((row) => Number(row[chart.field]) || 0) }]} type="bar" height={Math.max(300, chart.rows.length * 36)} /></div> : <div className="text-center text-muted py-5">ไม่มีข้อมูลในช่วงวันที่นี้</div>}
+                </div>
+              </div>
+            </div>
+          ))}
+          <div className="col-xl-6 mb-3">
+            <div className="card promotion-chart-card shadow-sm border-0 h-100">
+              <div className="card-header bg-white border-0 pt-3 px-3"><strong>สัดส่วนยอดขายตามหมวดบริการ</strong><small>คลิกหมวดเพื่อดูรายการโปรโมชั่น</small></div>
+              <div className="card-body pt-0">
+                {categoryRows.length ? <div className="promotion-chart-clickable"><ReactApexChart options={categoryOptions} series={categoryRows.map((row) => row.net_sales)} type="donut" height={340} /></div> : <div className="text-center text-muted py-5">ไม่มีข้อมูลในช่วงวันที่นี้</div>}
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {promotionDetailModal && (
+          <div className="promotion-detail-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setPromotionDetailModal(null); }}>
+            <section className="promotion-detail-modal" role="dialog" aria-modal="true" aria-labelledby="promotion-detail-title">
+              <header className="promotion-detail-header">
+                <div><small>รายละเอียดข้อมูล</small><h2 id="promotion-detail-title">{promotionDetailModal.title}</h2></div>
+                <button type="button" aria-label="ปิดรายละเอียด" onClick={() => setPromotionDetailModal(null)}><i className="fas fa-times" /></button>
+              </header>
+              <div className="promotion-detail-content">
+                <p className="text-muted small">ข้อมูล {moment(performanceStartDate).format('DD/MM/YYYY')} – {moment(performanceEndDate).format('DD/MM/YYYY')} · แสดงเฉพาะข้อมูลสรุป ไม่มีข้อมูลระบุตัวลูกค้า</p>
+                <div className="table-responsive">
+                  <table className="table table-hover mb-0">
+                    <thead><tr><th>บริการ / โปรโมชั่น</th><th>หมวด</th><th className="text-right">ยอดขาย</th><th className="text-right">ครั้ง</th><th className="text-right">ลูกค้า</th><th className="text-right">เฉลี่ย/ครั้ง</th><th className="text-right">ส่วนลด</th></tr></thead>
+                    <tbody>{modalRows.map((row) => <tr key={row.promotion_id}><td className="font-weight-bold">{row.promotion_name}</td><td>{row.promotion_category}</td><td className="text-right"><CurrencyFormat value={row.net_sales || 0} displayType="text" thousandSeparator decimalScale={0} /></td><td className="text-right">{Number(row.visits || 0).toLocaleString('th-TH')}</td><td className="text-right">{Number(row.customers || 0).toLocaleString('th-TH')}</td><td className="text-right"><CurrencyFormat value={row.average_per_visit || 0} displayType="text" thousandSeparator decimalScale={0} /></td><td className="text-right"><CurrencyFormat value={row.discount_total || 0} displayType="text" thousandSeparator decimalScale={0} /><small className="d-block text-muted">{Number(row.discount_percent || 0).toFixed(1)}%</small></td></tr>)}</tbody>
+                  </table>
+                </div>
+              </div>
+              <footer className="promotion-detail-footer"><button className="btn btn-sm btn-dark" onClick={() => setPromotionDetailModal(null)}>ปิด</button></footer>
+            </section>
+          </div>
+        )}
+      </div>
+    );
+  };
+
   return (
     <div className="content-wrapper" style={{ backgroundColor: '#F4F6F9', minHeight: '100vh' }}>
       {/* Header Banner */}
@@ -931,6 +1128,26 @@ export default function MarketingReport() {
                     3. จัดกลุ่มลูกค้า VIP (VIP &amp; RFM Tiering)
                   </button>
                 </li>
+                <li className="nav-item">
+                  <button
+                    className={`nav-link text-center font-weight-bold py-2 ${activeTab === 'promotion' ? 'active' : ''}`}
+                    style={{ borderRadius: '12px', backgroundColor: activeTab === 'promotion' ? '#1E2430' : 'transparent', color: activeTab === 'promotion' ? '#E9C070' : '#495057', transition: 'all 0.3s ease', border: 'none' }}
+                    onClick={() => switchTab('promotion')}
+                  >
+                    <i className="fas fa-tags mr-2" />
+                    4. ประสิทธิภาพโปรโมชั่น/บริการ
+                  </button>
+                </li>
+                <li className="nav-item">
+                  <button
+                    className={`nav-link text-center font-weight-bold py-2 ${activeTab === 'insights' ? 'active' : ''}`}
+                    style={{ borderRadius: '12px', backgroundColor: activeTab === 'insights' ? '#1E2430' : 'transparent', color: activeTab === 'insights' ? '#E9C070' : '#495057', transition: 'all 0.3s ease', border: 'none' }}
+                    onClick={() => switchTab('insights')}
+                  >
+                    <i className="fas fa-chart-pie mr-2" />
+                    5. วิเคราะห์พฤติกรรมลูกค้า
+                  </button>
+                </li>
               </ul>
             </div>
           </div>
@@ -952,6 +1169,8 @@ export default function MarketingReport() {
               {activeTab === 'churn' && renderChurnTab()}
               {activeTab === 'birthday' && renderBirthdayTab()}
               {activeTab === 'vip' && renderVipTab()}
+              {activeTab === 'promotion' && renderPromotionPerformanceTab()}
+              {activeTab === 'insights' && <CustomerMarketingInsights />}
             </>
           )}
         </div>

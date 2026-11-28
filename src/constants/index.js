@@ -73,6 +73,10 @@ export const server = {
   REPORT_MARKETING_INACTIVE_URL: 'report/marketing/inactive',
   REPORT_MARKETING_BIRTHDAYS_URL: 'report/marketing/birthdays',
   REPORT_MARKETING_VIP_URL: 'report/marketing/vip-tiers',
+  REPORT_MARKETING_PROMOTION_PERFORMANCE_URL: 'report/marketing/promotion-performance',
+  REPORT_MARKETING_CUSTOMER_PREFERENCES_URL: 'report/marketing/customer-preferences',
+  REPORT_MARKETING_CUSTOMER_RETENTION_URL: 'report/marketing/customer-retention',
+  REPORT_MARKETING_SERVICE_AFFINITY_URL: 'report/marketing/service-affinity',
 
   CHAT_ASK_URL: 'chat/ask',
 

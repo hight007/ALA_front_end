@@ -1,0 +1,150 @@
+.promotion-insight-strip {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.promotion-insight-strip > div {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+  padding: 15px 18px;
+  background: #fff;
+  border: 1px solid #edf0f2;
+  border-radius: 14px;
+  box-shadow: 0 3px 12px rgba(30, 36, 48, 0.04);
+}
+
+.promotion-insight-strip span,
+.promotion-chart-card .card-header small {
+  color: #7b8492;
+  font-size: 12px;
+}
+
+.promotion-insight-strip strong {
+  overflow: hidden;
+  color: #1e2430;
+  font-size: 15px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.promotion-insight-strip small {
+  color: #c5953a;
+  font-weight: 600;
+}
+
+.promotion-chart-card {
+  overflow: hidden;
+  border-radius: 15px;
+}
+
+.promotion-chart-card .card-header {
+  display: grid;
+  gap: 3px;
+}
+
+.promotion-chart-clickable {
+  cursor: pointer;
+}
+
+.promotion-detail-backdrop {
+  position: fixed;
+  z-index: 11050;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgba(20, 25, 33, 0.52);
+  backdrop-filter: blur(3px);
+}
+
+.promotion-detail-modal {
+  display: flex;
+  flex-direction: column;
+  width: min(1040px, 100%);
+  max-height: min(86vh, 900px);
+  overflow: hidden;
+  background: #fff;
+  border: 1px solid rgba(255, 255, 255, 0.7);
+  border-radius: 18px;
+  box-shadow: 0 24px 80px rgba(13, 18, 26, 0.24);
+}
+
+.promotion-detail-header,
+.promotion-detail-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 17px 22px;
+}
+
+.promotion-detail-header {
+  border-bottom: 1px solid #edf0f2;
+}
+
+.promotion-detail-header small {
+  color: #c5953a;
+  font-weight: 600;
+}
+
+.promotion-detail-header h2 {
+  margin: 3px 0 0;
+  color: #1e2430;
+  font-size: 19px;
+}
+
+.promotion-detail-header button {
+  display: grid;
+  width: 36px;
+  height: 36px;
+  place-items: center;
+  color: #667085;
+  background: #f4f6f8;
+  border: 0;
+  border-radius: 50%;
+}
+
+.promotion-detail-content {
+  overflow: auto;
+  padding: 18px 22px;
+}
+
+.promotion-detail-content .table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  color: #596273;
+  background: #f7f5ef;
+  border-top: 0;
+  white-space: nowrap;
+}
+
+.promotion-detail-footer {
+  justify-content: flex-end;
+  border-top: 1px solid #edf0f2;
+}
+
+@media (max-width: 767.98px) {
+  .promotion-insight-strip {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .promotion-detail-backdrop {
+    padding: 8px;
+  }
+
+  .promotion-detail-modal {
+    max-height: 92vh;
+    border-radius: 14px;
+  }
+
+  .promotion-detail-header,
+  .promotion-detail-footer {
+    padding: 14px 16px;
+  }
+
+  .promotion-detail-content {
+    padding: 14px 16px;
+  }
+}
